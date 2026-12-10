@@ -439,6 +439,7 @@ html[data-theme="dark"] .tab-btn.active{background:var(--yellow);color:var(--nav
 @media (max-width:899px){.turno-summary{grid-template-columns:1fr;gap:10px;}.kpi2 .val{font-size:26px;}}
 @media print{html[data-theme="dark"]{--bg:#fff;--card:#fff;--ink:#1A1745;--muted:#6B6E85;--line:#E4E3F0;--accent:#2A2670;}.theme-toggle{display:none !important;}}
 </style>
+<link rel="stylesheet" href="tutor.css">
 </head>
 <body>
 <div id="app"></div>
@@ -2966,6 +2967,44 @@ async function boot(){
   }
 }
 document.addEventListener('DOMContentLoaded',()=>boot().catch(error=>showBootError(error)));
+</script>
+<script src="tutor.js"></script>
+<script>
+(function(){
+  var T={
+    tours:[
+      {id:'k-tour',t:'Recorrido: KPIs Extrusión',d:'Cómo moverte por el panel',min:'1 min',steps:[
+        {go:'planta',t:'¡Bienvenido a los KPIs!',x:'Aquí ves cómo le fue a la planta: kilos, eficiencia, scrap y por qué se pierde producción. Te muestro lo básico.'},
+        {sel:'.period-row',t:'Elige el mes y el día',x:'Escoge el <b>mes</b> y el <b>día</b>. Con las flechas <b>‹ ›</b> saltas al día anterior o siguiente.'},
+        {sel:'.tabbar',t:'Las pestañas',x:'<b>Planta</b> suma todo. <b>Turno 1, 2 y 3</b> muestran cada turno. <b>Ejecutivo</b>, <b>Macro</b> y <b>Bitácora</b> profundizan. Desliza para verlas todas.'},
+        {sel:'.kpi-card',t:'Una tarjeta de KPI',x:'Arriba el nombre, al centro el valor del día y abajo la comparación con el día anterior y la meta.'},
+        {sel:'.kpi-card.st-ok, .kpi-card.st-warn, .kpi-card.st-bad',t:'El color cuenta la historia',x:'<b>Verde</b>: cumple la meta. <b>Amarillo</b>: cerca. <b>Rojo</b>: lejos. Si no hay dato, queda gris.'},
+        {go:'Turno 3',sel:'.tab-btn.active',t:'Cada turno por separado',x:'Aquí ves solo lo de ese turno, ideal para revisar tu propio desempeño.'},
+        {go:'ejecutivo',sel:'.tab-btn.active',t:'Ejecutivo',x:'La vista para decidir: <b>causas de ineficiencia</b> ordenadas de mayor a menor y los hallazgos clave.'},
+        {go:'macro',sel:'.tab-btn.active',t:'Macro',x:'Compara <b>varios meses</b> para ver tendencias de largo plazo.'},
+        {go:'bitacora',sel:'.tab-btn.active',t:'Bitácora',x:'Los eventos del turno: filtra por máquina, turno o texto para encontrar lo que pasó.'},
+        {sel:'#btnTheme',t:'Modo oscuro',x:'Cambia entre claro y oscuro cuando quieras.'},
+        {go:'planta',t:'¡Listo!',x:'Cuando tengas dudas toca <b>Aprende</b> (abajo a la derecha) para ver lecciones cortas.'}]}
+    ],
+    lessons:[
+      {id:'k-leer',t:'Leer una tarjeta de KPI',d:'Valor, color y comparación',min:'45 s',scene:{k:'sem',o:[['≥ 85 %','Eficiencia verde'],['75–85 %','Amarilla'],['< 75 %','Roja']]},steps:['El <b>número grande</b> es el valor del día seleccionado.','El <b>color</b> dice si se cumple la meta: en eficiencia la meta es 85 %.','La flecha <b>▲ ▼</b> compara con el día anterior.','En <b>Scrap</b> pasa al revés: menos es mejor (meta 8 %).'],tip:'Si una tarjeta sale gris, ese día no tiene dato para ese KPI.'},
+      {id:'k-dia',t:'Cambiar de día o de mes',d:'Navegar el período',min:'30 s',scene:{k:'tap',o:['‹ Día anterior','Día siguiente ›'],p:1},steps:['Arriba, el primer selector es el <b>mes</b>.','El segundo es el <b>día</b>. Las flechas ‹ › saltan de uno en uno.','Todo el panel se actualiza con el día elegido.']},
+      {id:'k-vistas',t:'Planta, turnos, Ejecutivo y Macro',d:'Cuándo usar cada vista',min:'1 min',scene:{k:'list',o:['Planta · todo junto','Turnos · uno por uno','Ejecutivo · causas','Macro · varios meses']},steps:['<b>Planta</b>: el resumen del día con todos los turnos.','<b>Turno 1, 2, 3</b>: lo mismo, pero de un solo turno.','<b>Ejecutivo</b>: dónde se pierde eficiencia y por qué.','<b>Macro</b>: tendencias de varios meses.']},
+      {id:'k-causas',t:'Entender las causas de ineficiencia',d:'Qué te quita kilos',min:'45 s',scene:{k:'card',o:['Causa A · 38 %','Causa B · 24 %','Causa C · 12 %']},steps:['En <b>Ejecutivo</b> las causas están ordenadas de la que más pesa a la que menos.','Atacar las primeras recupera más kilos con menos esfuerzo.','Revisa el mapa de calor para ver en qué turno y nave se concentran.'],tip:'Pequeñas mejoras en las 2 o 3 causas principales suelen explicar la mayor parte del problema.'},
+      {id:'k-bit',t:'Usar la bitácora',d:'Buscar eventos',min:'30 s',scene:{k:'type',l:'Buscar en la bitácora',v:'cambio de formato'},steps:['Abre la pestaña <b>Bitácora</b>.','Filtra por <b>máquina</b>, <b>turno</b> o escribe una palabra.','Los resultados se actualizan al instante.']},
+      {id:'k-oscuro',t:'Modo oscuro',d:'Más cómodo de noche',min:'15 s',scene:{k:'toggle',l:'Modo oscuro'},steps:['Toca el ícono de luna/sol arriba a la derecha.','La app recuerda tu elección en este celular.']},
+      {id:'k-import',t:'Cargar los datos del día',d:'Solo para quien edita',aud:'jefe',min:'1 min',scene:{k:'list',o:['Editar','Pegar «Reporte KPIs»','Importar','Publicar']},steps:['Toca <b>🔒 Editar</b> y luego el botón <b>＋</b> junto al selector de día.','Pega el <b>Reporte KPIs</b> (y la bitácora, si la tienes) en las casillas.','Toca <b>Importar</b>: se suma a lo que ya hay y no borra nada.','Después <b>publica</b> para que el equipo lo vea.']},
+      {id:'k-pub',t:'Publicar para que todos lo vean',d:'Solo para quien edita',aud:'jefe',min:'30 s',scene:{k:'card',o:['⚠ Cambios sin publicar','Publicar ahora ✓']},steps:['Cuando editas, aparece abajo una franja amarilla: <b>«Cambios sin publicar»</b>.','Toca <b>Publicar ahora</b>.','Espera el aviso de éxito: desde ese momento el equipo ve los datos nuevos.'],tip:'También puedes publicar desde el Panel de edición con «Publicar en GitHub».'}
+    ]
+  };
+  window.Tutor.init({app:'kpi',tours:T.tours,lessons:T.lessons,intro:'k-tour',
+    isJefe:function(){return !window.__READONLY__;},
+    visible:function(){return !!document.querySelector('.header');},
+    fabBottom:function(){var b=document.getElementById('pubBar');return b?b.offsetHeight+14:16;},
+    ready:function(){return !!document.querySelector('.kpi-card');},
+    goto:function(v){state.view=v;render();window.scrollTo(0,0);}});
+  var r0=window.render; if(typeof r0==='function'){window.render=function(){var o=r0.apply(this,arguments);try{window.Tutor.refresh();}catch(e){}return o;};}
+})();
 </script>
 </body>
 </html>
