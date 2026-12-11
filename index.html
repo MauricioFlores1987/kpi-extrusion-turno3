@@ -3,13 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#2A2670">
+<script>(function(){try{var t=localStorage.getItem('planta_theme')||localStorage.getItem('kpiExtrusionApp_theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script><meta name="theme-color" content="#2A2670">
 <title>Panel de Planta</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232A2670'/%3E%3Crect x='6' y='6' width='9' height='9' rx='2' fill='%23F5E202'/%3E%3Crect x='17' y='6' width='9' height='9' rx='2' fill='white'/%3E%3Crect x='6' y='17' width='9' height='9' rx='2' fill='white'/%3E%3Crect x='17' y='17' width='9' height='9' rx='2' fill='white'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap">
 <style>
 :root{--navy:#2A2670;--navy-dark:#1B1850;--navy-tint:#EEEDF8;--yellow:#F5E202;--ink:#1A1745;--muted:#6B6E85;--bg:#F5F5FA;--card:#fff;--line:#E4E3F0;--shadow:0 1px 2px rgba(26,23,69,.06),0 6px 18px rgba(26,23,69,.06)}
-@media (prefers-color-scheme:dark){:root{--bg:#0B0A1E;--card:#15143A;--ink:#EEEDFB;--muted:#A3A5C4;--line:#2B2A5E;--navy-tint:#1F1E4C;--shadow:0 1px 2px rgba(0,0,0,.4),0 6px 18px rgba(0,0,0,.3);color-scheme:dark}}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0B0A1E;--card:#15143A;--ink:#EEEDFB;--muted:#A3A5C4;--line:#2B2A5E;--navy-tint:#1F1E4C;--shadow:0 1px 2px rgba(0,0,0,.4),0 6px 18px rgba(0,0,0,.3);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0B0A1E;--card:#15143A;--ink:#EEEDFB;--muted:#A3A5C4;--line:#2B2A5E;--navy-tint:#1F1E4C;--shadow:0 1px 2px rgba(0,0,0,.4),0 6px 18px rgba(0,0,0,.3);color-scheme:dark}
+.tg{position:absolute;top:12px;right:12px;width:36px;height:36px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.12);color:#fff;font-size:17px;cursor:pointer}.bar{position:relative}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,"Segoe UI",system-ui,sans-serif;font-size:14px;line-height:1.45}
 .app{max-width:440px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;border-inline:1px solid var(--line)}
@@ -31,7 +33,7 @@ footer{margin-top:auto;padding:16px;text-align:center;font-size:11px;color:var(-
 </head>
 <body>
 <div class="app">
-  <div class="bar"><span class="brand-mark"><img class="brand-logo" src="logo.jpg" alt="Logo de la empresa" onerror="this.parentNode.style.display='none'"></span><div class="k">Planta Extrusión</div><h1>Panel de Planta</h1><span class="s">Elige una herramienta</span></div>
+  <div class="bar"><button class="tg" id="tg" type="button" aria-label="Cambiar entre modo claro y oscuro">◐</button><span class="brand-mark"><img class="brand-logo" src="logo.jpg" alt="Logo de la empresa" onerror="this.parentNode.style.display='none'"></span><div class="k">Planta Extrusión</div><h1>Panel de Planta</h1><span class="s">Elige una herramienta</span></div>
   <main>
     <a class="card" href="kpi.html">
       <div class="ico"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></div>
@@ -48,5 +50,5 @@ footer{margin-top:auto;padding:16px;text-align:center;font-size:11px;color:var(-
   </main>
   <footer>Guarda esta página en la pantalla de inicio de tu celular.</footer>
 </div>
-</body>
+<script>document.getElementById('tg').onclick=function(){var d=document.documentElement,cur=d.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'),n=cur==='dark'?'light':'dark';d.setAttribute('data-theme',n);try{localStorage.setItem('planta_theme',n);}catch(e){}};</script></body>
 </html>
