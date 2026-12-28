@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>(function(){try{var t=localStorage.getItem('planta_theme')||localStorage.getItem('kpiExtrusionApp_theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script><meta name="theme-color" content="#2A2670">
 <title>Panel de Planta</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="panel-apple-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Panel Planta">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232A2670'/%3E%3Crect x='6' y='6' width='9' height='9' rx='2' fill='%23F5E202'/%3E%3Crect x='17' y='6' width='9' height='9' rx='2' fill='white'/%3E%3Crect x='6' y='17' width='9' height='9' rx='2' fill='white'/%3E%3Crect x='17' y='17' width='9' height='9' rx='2' fill='white'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap">
 <style>
@@ -28,6 +34,7 @@ a.card:hover{border-color:var(--navy)}a.card:focus-visible{outline:2px solid var
 .ico svg{width:28px;height:28px;stroke:var(--yellow);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .t{font-size:16px;font-weight:800}.d{font-size:12px;color:var(--muted);margin-top:2px}
 .arrow{margin-left:auto;color:var(--muted);font-size:22px}
+.inst{display:block;margin:0 auto 10px;min-height:44px;padding:0 20px;border-radius:12px;border:0;background:var(--navy);color:#fff;font:700 14px Inter,"Segoe UI",system-ui,sans-serif;cursor:pointer}.inst[hidden]{display:none}.como{margin:0 0 10px;font-size:12px;line-height:1.6;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:left}.como[hidden]{display:none}
 footer{margin-top:auto;padding:16px;text-align:center;font-size:11px;color:var(--muted)}
 </style>
 </head>
@@ -52,7 +59,24 @@ footer{margin-top:auto;padding:16px;text-align:center;font-size:11px;color:var(-
       <div><div class="t">Control de producción</div><div class="d">Heredada, ASN del turno y totales</div></div><span class="arrow">›</span>
     </a>
   </main>
-  <footer>Guarda esta página en la pantalla de inicio de tu celular.</footer>
+  <footer><button class="inst" id="inst" type="button" hidden>Instalar en este celular</button>
+    <p class="como" id="como" hidden></p>Instálala para abrirla como una app desde la pantalla de inicio.</footer>
 </div>
-<script>document.getElementById('tg').onclick=function(){var d=document.documentElement,cur=d.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'),n=cur==='dark'?'light':'dark';d.setAttribute('data-theme',n);try{localStorage.setItem('planta_theme',n);}catch(e){}};</script></body>
+<script>document.getElementById('tg').onclick=function(){var d=document.documentElement,cur=d.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'),n=cur==='dark'?'light':'dark';d.setAttribute('data-theme',n);try{localStorage.setItem('planta_theme',n);}catch(e){}};</script><script>
+(function(){
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
+  var b=document.getElementById('inst'),p=document.getElementById('como'),aviso=null;
+  if(matchMedia('(display-mode: standalone)').matches||navigator.standalone){document.querySelector('footer').hidden=true;return;}
+  var ios=/iphone|ipad|ipod/i.test(navigator.userAgent),cel=ios||/android/i.test(navigator.userAgent);
+  b.hidden=!cel;
+  addEventListener('beforeinstallprompt',function(e){e.preventDefault();aviso=e;b.hidden=false;});
+  addEventListener('appinstalled',function(){b.hidden=true;p.hidden=true;});
+  b.onclick=function(){
+    if(aviso){aviso.prompt();aviso=null;return;}
+    p.textContent=ios?'En Safari: toca el botón Compartir (cuadro con flecha) y elige «Agregar a inicio».':'En el menú del navegador (⋮ o ☰) elige «Instalar app» o «Agregar a pantalla de inicio».';
+    p.hidden=!p.hidden;
+  };
+})();
+</script>
+</body>
 </html>

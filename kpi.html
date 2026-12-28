@@ -278,10 +278,21 @@ svg.iv{width:100%;height:auto;display:block;touch-action:pan-y;border-radius:8px
 .vt-row i{display:inline-block;width:14px;height:3px;border-radius:2px;}
 .vt-row b{font-size:13px;color:var(--ink);}
 .vt-row span{color:var(--muted);}
-.hm-scroll{overflow-x:auto;padding-bottom:4px;}
-svg.hm{display:block;}
-.hm-cell{cursor:default;}
-.hm-cell:hover{stroke:var(--ink);stroke-width:1.5;}
+.hm2-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px;}
+table.hm2{width:100%;border-collapse:separate;border-spacing:2px;font-size:12px;font-variant-numeric:tabular-nums;}
+table.hm2 th,table.hm2 td{padding:0;}
+table.hm2 .hm-mq,table.hm2 .hm-av{position:sticky;z-index:2;background:var(--card);white-space:nowrap;}
+table.hm2 .hm-mq{left:0;width:62px;min-width:62px;text-align:left;font-weight:600;color:var(--viz-secondary);padding-left:4px;}
+table.hm2 .hm-av{left:62px;width:60px;min-width:60px;text-align:right;font-weight:800;padding-right:8px;box-shadow:2px 0 0 var(--line);}
+table.hm2 .hm-day{min-width:var(--hmw,0);font-size:10px;font-weight:600;color:var(--viz-muted);text-align:center;}
+table.hm2 .hm-cell{height:28px;min-width:var(--hmw,26px);border-radius:4px;cursor:pointer;text-align:center;font-size:11px;font-weight:700;}
+.hm-ayuda{font-size:12px;color:var(--viz-muted);margin-top:8px;}
+table.hm2 .hm-cell:hover{outline:1.5px solid var(--ink);}
+table.hm2 tr.hm-planta th,table.hm2 tr.hm-planta td{border-bottom:2px solid var(--card);}
+table.hm2 tr.hm-planta .hm-mq,table.hm2 tr.hm-planta .hm-av,table.hm2 tr.hm-nave .hm-mq,table.hm2 tr.hm-nave .hm-av{background:var(--navy-tint);color:var(--ink);font-weight:800;}
+table.hm2 tr.hm-nave .hm-cell{height:30px;}
+table.hm2 tr.hm-nave th,table.hm2 tr.hm-nave td{border-top:6px solid transparent;background-clip:padding-box;}
+@media(max-width:640px){table.hm2 .hm-cell{height:34px;min-width:var(--hmw,32px);font-size:12px;}table.hm2 tr.hm-nave .hm-cell{height:34px;}}
 .hm-legend{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--viz-secondary);margin-top:10px;}
 .hm-bar{display:inline-block;width:160px;height:10px;border-radius:5px;background:linear-gradient(90deg,rgb(227,73,72),rgb(240,239,236),rgb(42,120,214));}
 .hm-none{margin-left:auto;}
@@ -466,7 +477,7 @@ const NAVES = {
   'Nave 3': ['E 70','E 80','E 120','E 130','E 140'],
 };
 // Lineas nuevas aun sin produccion (pruebas / marcha blanca): se muestran como parte de la planta pero no cuentan en promedios ni alertas.
-const MAQ_INSTALACION = {'E 170':'En instalación'};
+const MAQ_INSTALACION = {}; // E 170 ya opera; agregar aquí solo máquinas aún sin marcha
 function machineHasData(m){ return !!m && ((m.prod||0)>0 || (m.std||0)>0); }
 function machineStatusLabel(m){ return !machineHasData(m) && MAQ_INSTALACION[m?.maquina] ? MAQ_INSTALACION[m.maquina] : 'S/D'; }
 // Asegura que todo corte tenga todas las maquinas de NAVES (los cortes antiguos no traen las nuevas)
@@ -2724,37 +2735,60 @@ function divColor(t){
   const dk=isDark(), n=dk?[70,70,128]:[240,239,236], b=dk?[84,160,245]:[42,120,214], r=dk?[240,96,92]:[227,73,72]; t=Math.max(-1,Math.min(1,t)); const p=t>=0?b:r, a=Math.abs(t);
   return `rgb(${n.map((c,i)=>Math.round(c+(p[i]-c)*a)).join(',')})`;
 }
+function hmTinta(fill){
+  const m=fill.match(/\d+/g); if(!m||fill[0]!=='r') return 'var(--ink)';
+  const L=[0,1,2].map(i=>{const c=m[i]/255;return c<=.03928?c/12.92:Math.pow((c+.055)/1.055,2.4)});
+  const y=.2126*L[0]+.7152*L[1]+.0722*L[2];
+  return 1.05/(y+.05)>(y+.05)/.0595?'#fff':'#101028';
+}
+function hmNum(val,metric){ const s=fmtPct(val).replace(/\s*%/,''); return metric==='efic'?String(Math.round(val*100)):s; }
+function hmAjustar(){
+  const w=document.querySelector('#heatCard .hm2-wrap'); if(!w||!w.clientWidth) return;
+  w.style.removeProperty('--hmw');
+  if(w.scrollWidth>w.clientWidth+1){ // ancho de casilla para que entren días completos, sin cortar números
+    const av=w.querySelector('thead .hm-av'), libre=w.clientWidth-(62+av.offsetWidth)-2;
+    const k=Math.max(1,Math.floor(libre/(innerWidth<640?34:28)));
+    w.style.setProperty('--hmw',(libre/k-2)+'px');
+  }
+  w.scrollLeft=w.scrollWidth;
+}
 function heatCardHTML(){
   const v=V(), ds=(state.ds||[]).filter(r=>!r.bad); const metric=v.hmMetric; const M=VIZ_METRICS[metric];
   const tsel=v.hmTurno==='all'?TURNOS:[v.hmTurno];
-  const head=`<div class="viz-head"><div><div class="viz-title">Mapa de calor por máquina</div><div class="viz-sub">${esc(M.label)} de cada día vs. meta (${fmtPct0(M.meta())}) · ${v.hmTurno==='all'?'todos los turnos':esc(v.hmTurno)}</div></div>
-    <div class="viz-ctrls">${segHTML('hmMetric',metric,[['efic','Eficiencia'],['scrap','Scrap']])}${segHTML('hmTurno',v.hmTurno,[['all','Todos'],['Turno 1','T1'],['Turno 2','T2'],['Turno 3','T3']])}</div></div>`;
+  const rng=v.hmRange||(innerWidth<640?'10':'all');
+  const head=`<div class="viz-head"><div><div class="viz-title">Mapa de calor por máquina</div><div class="viz-sub">${esc(M.label)} de cada día vs. meta (${fmtPct0(M.meta())}) · ${v.hmTurno==='all'?'todos los turnos':esc(v.hmTurno)}<br>«Prom.» = ${metric==='efic'?'kilos ÷ STD':'scrap ÷ kilos'} de todo el mes cargado${ds.length?` (hasta el ${esc(dayLabel(ds[ds.length-1].fecha))})`:''}</div></div>
+    <div class="viz-ctrls">${segHTML('hmMetric',metric,[['efic','Eficiencia'],['scrap','Scrap']])}${segHTML('hmTurno',v.hmTurno,[['all','Todos'],['Turno 1','T1'],['Turno 2','T2'],['Turno 3','T3']])}${segHTML('hmRange',rng,[['10','10 días'],['all','Mes']])}</div></div>`;
   if(ds.length<1) return head+`<div class="trend-empty">Sin cortes en este mes.</div>`;
   const span=metric==='efic'?0.20:0.10, mv=M.meta();
-  const cw=Math.max(20,Math.min(60,Math.floor(900/ds.length))), ch=22, gap=2, labW=58, grpGap=22, top=22;
-  let y=top, svg='', cells=0, tbody='';
-  Object.keys(NAVES).forEach(nave=>{
-    svg+=`<text x="0" y="${y+12}" font-size="10.5" font-weight="700" fill="var(--viz-muted)" letter-spacing=".06em">${nave.toUpperCase()}</text>`; y+=grpGap-6;
-    NAVES[nave].forEach(mq=>{
-      svg+=`<text x="${labW-8}" y="${y+ch/2+4}" font-size="11.5" font-weight="600" fill="var(--viz-secondary)" text-anchor="end">${mq}</text>`;
-      let trow=`<tr><th>${mq}</th>`;
-      ds.forEach((r,i)=>{
-        const a=dsSum(Object.fromEntries(TURNOS.map(t=>[t,(r.mq[mq]||{})[t]])),tsel);
-        const val=dsValue(a,metric); const x=labW+i*(cw+gap);
-        const fill=val==null?'var(--cell-empty)':divColor(metric==='efic'?(val-mv)/span:(mv-val)/span);
-        const tip=val==null?`${mq} · ${rowRangeLabel(r)}|${MAQ_INSTALACION[mq]?MAQ_INSTALACION[mq].toLowerCase()+' · aún sin datos':'sin programa'}|`:`${mq} · ${rowRangeLabel(r)}|${M.label}: ${fmtPct(val)}|${fmtInt(a.k)} kg producidos`;
-        svg+=`<rect class="hm-cell" x="${x}" y="${y}" width="${cw}" height="${ch}" rx="3" fill="${fill}" data-tip="${esc(tip)}"/>`;
-        trow+=`<td>${val==null?'—':fmtPct(val)}</td>`; cells++;
-      });
-      tbody+=trow+'</tr>'; y+=ch+gap;
+  const shown=rng==='10'?ds.slice(-10):ds;
+  const mqAgg=(r,mq)=>dsSum(Object.fromEntries(TURNOS.map(t=>[t,(r.mq[mq]||{})[t]])),tsel);
+  const add=list=>list.reduce((a,x)=>({k:a.k+x.k,s:a.s+x.s,sc:a.sc+x.sc,o:0}),{k:0,s:0,sc:0,o:0});
+  const agg=(r,mqs)=>add(mqs.map(mq=>mqAgg(r,mq)));
+  const avg=mqs=>dsValue(add(ds.map(r=>agg(r,mqs))),metric);
+  const avgCell=val=>val==null?'<span style="color:var(--muted)">—</span>':semSpan(fmtPct(val),metric==='efic'?pillClass(val):pillClassInv(val,META_SCRAP));
+  let body='';
+  const row=(label,mqs,cls)=>{
+    const av=avg(mqs);
+    let tr=`<tr class="${cls}"><th class="hm-mq" scope="row">${esc(label)}</th><td class="hm-av">${avgCell(av)}</td>`;
+    const dayData=r=>{ const a=agg(r,mqs); return {a,val:dsValue(a,metric)}; };
+    shown.forEach(r=>{
+      const {a,val}=dayData(r);
+      const fill=val==null?'var(--cell-empty)':divColor(metric==='efic'?(val-mv)/span:(mv-val)/span);
+      const tip=val==null?`${label} · ${rowRangeLabel(r)}|sin programa|`:`${label} · ${rowRangeLabel(r)}|${M.label}: ${fmtPct(val)}|${fmtInt(a.k)} kg producidos`;
+      tr+=`<td class="hm-cell" style="background:${fill};color:${hmTinta(fill)}" data-tip="${esc(tip)}" aria-label="${esc(tip.split('|').filter(Boolean).join(', '))}">${val==null?'':hmNum(val,metric)}</td>`;
     });
-    y+=grpGap-gap;
+    body+=tr+'</tr>';
+  };
+  row('Planta',Object.values(NAVES).flat(),'hm-planta');
+  Object.keys(NAVES).forEach(nave=>{
+    row(nave,NAVES[nave],'hm-nave');
+    NAVES[nave].forEach(mq=>row(mq,[mq],'hm-maq'));
   });
-  const wTot=labW+ds.length*(cw+gap);
-  const cols=ds.map((r,i)=>`<text x="${labW+i*(cw+gap)+cw/2}" y="12" font-size="10" fill="var(--viz-muted)" text-anchor="middle">${dayNum(r.fecha)}</text>`).join('');
-  const table=`<details class="viz-table"><summary>Ver tabla de datos</summary><div class="tbl-wrap"><table><thead><tr><th>Máquina</th>${ds.map(r=>`<th>${dayNum(r.fecha)}</th>`).join('')}</tr></thead><tbody>${tbody}</tbody></table></div></details>`;
+  const map=`<div class="hm2-wrap"><table class="hm2" aria-label="Mapa de calor de ${esc(M.label.toLowerCase())} por máquina y día."><thead><tr><th class="hm-mq">Máquina</th><th class="hm-av">Prom.</th>${shown.map(r=>`<th class="hm-day">${dayNum(r.fecha)}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`;
   const lg=`<div class="hm-legend"><span>${metric==='efic'?'bajo la meta':'sobre la meta'}</span><i class="hm-bar"></i><span>${metric==='efic'?'sobre la meta':'bajo la meta'}</span><span class="hm-none"><i></i>sin programa</span></div>`;
-  return `${head}<div class="hm-scroll"><svg class="hm" viewBox="0 0 ${wTot} ${y}" width="${wTot}" height="${y}" role="img" aria-label="Mapa de calor de ${M.label.toLowerCase()} por máquina y día. Los mismos datos están en la tabla de abajo.">${cols}${svg}</svg></div>${lg}${table}`;
+  // en pantallas angostas, partir mostrando los días más recientes
+  setTimeout(hmAjustar,0);
+  return `${head}${map}${lg}<div class="hm-ayuda">Cada casilla muestra el % del día. Tócala para ver el valor con decimal y los kilos.</div>`;
 }
 function spark(vals,color){
   const pts=vals.map((v,i)=>({v,i})).filter(p=>p.v!=null); if(pts.length<2) return '';
@@ -2800,6 +2834,13 @@ function spark(vals,color){
   document.addEventListener('focusout',e=>{ if(e.target.closest&&e.target.closest('svg.iv')) hide(); });
   let wasMob=innerWidth<640, rt=null;
   addEventListener('resize',()=>{ clearTimeout(rt); rt=setTimeout(()=>{ const m=innerWidth<640; if(m===wasMob) return; wasMob=m; const dc=document.getElementById('dailyCard'); if(dc) dc.innerHTML=dailyCardHTML(); },150); });
+  let tapT=null;
+  document.addEventListener('click',e=>{
+    const c=e.target.closest&&e.target.closest('.hm-cell[data-tip]'); clearTimeout(tapT);
+    if(!c){ hide(); return; }
+    const [a,b,d]=c.dataset.tip.split('|'); fill(a,[{text:b},...(d?[{text:d}]:[])]);
+    const r=c.getBoundingClientRect(); place(r.left+r.width/2,r.top); tapT=setTimeout(hide,4000);
+  });
   document.addEventListener('click',e=>{
     const b=e.target.closest&&e.target.closest('button[data-viz]'); if(!b) return;
     const v=V(); v[b.dataset.viz]=b.dataset.val; hide();
@@ -2995,7 +3036,7 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(error=>showBootErr
     tabla:{id:'k-tabla',t:'Ver tabla de datos',d:'Los números exactos del gráfico',min:'30 s',scene:{k:'list',o:['Día','Eficiencia','Kilos','Scrap']},blocks:B('Los mismos datos del gráfico, pero en <b>filas y columnas</b> con el valor exacto de cada día.','Cada fila es un día. Sirve cuando necesitas el número preciso o copiarlo a un informe.','Úsala para confirmar lo que viste en el gráfico antes de sacar una conclusión.'),dyn:dTabla},
     turno:{id:'k-turno',t:'Eficiencia por turno',d:'Comparar T1, T2 y T3',min:'1 min',scene:{k:'card',o:['Turno 1 · 88 %','Turno 2 · 81 %','Turno 3 · 76 %']},blocks:B('La eficiencia de <b>cada turno</b> el mismo día, para comparar en igualdad de condiciones.','El anillo se llena según el % logrado. El color sigue la misma regla de las tarjetas. Debajo aparece el jefe de planta del turno.','Si un turno queda muy abajo, entra a su pestaña y revisa qué máquinas y causas lo afectaron. Compara <b>formas de trabajo</b>, no personas.'),dyn:dTurno},
     hall:{id:'k-hall',t:'Hallazgos',d:'Lo que la app detecta sola',min:'45 s',scene:{k:'list',o:['💡 Hallazgo 1','💡 Hallazgo 2','💡 Hallazgo 3']},blocks:B('Frases que la app genera <b>automáticamente</b> con la regla 80/20: pocas causas explican la mayor parte de la pérdida.','Lee la primera: es la que más pesa. Menciona la causa o máquina y cuánto aporta.','Convierte el hallazgo en una acción: ¿quién lo revisa y cuándo? Regístralo en la bitácora.'),dyn:dHall},
-    mapa:{id:'k-mapa',t:'Mapa de calor',d:'Dónde se pierde eficiencia',min:'1 min',scene:{k:'sem',o:[['Azul','Sobre la meta'],['Gris','Cerca de la meta'],['Rojo','Bajo la meta']]},blocks:B('La eficiencia (o el scrap) de <b>cada máquina en cada día</b>. Filas = máquinas, columnas = días.','<b>Azul</b>: sobre la meta. <b>Gris</b>: cerca. <b>Rojo</b>: bajo la meta. «Sin programa» es que la máquina no tenía orden. Una <b>fila roja</b> = máquina problemática; una <b>columna roja</b> = día malo para toda la planta. Toca una celda para ver el detalle.','Empieza por la fila más roja: pregunta qué pasó en esa máquina y qué se repite. Cambia el filtro de turno para ver si es de un turno o de todos.'),dyn:dMapa},
+    mapa:{id:'k-mapa',t:'Mapa de calor',d:'Dónde se pierde eficiencia',min:'1 min',scene:{k:'sem',o:[['Azul','Sobre la meta'],['Gris','Cerca de la meta'],['Rojo','Bajo la meta']]},blocks:B('La eficiencia (o el scrap) de <b>cada máquina en cada día</b>. Filas = máquinas, columnas = días.','<b>Azul</b>: sobre la meta. <b>Gris</b>: cerca. <b>Rojo</b>: bajo la meta. «Sin programa» es que la máquina no tenía orden. Cada casilla muestra el % sin el signo. Una <b>fila roja</b> = máquina problemática; una <b>columna roja</b> = día malo para toda la planta. Toca una celda para ver el detalle.','Empieza por la fila más roja: pregunta qué pasó en esa máquina y qué se repite. Cambia el filtro de turno para ver si es de un turno o de todos.'),dyn:dMapa},
     tend:{id:'k-tend',t:'Tendencia acumulada del mes',d:'¿Cómo va el mes en total?',min:'1 min',scene:{k:'card',o:['Meta 85 %','Línea del mes ↗','Banda de control']},blocks:B('El resultado <b>acumulado</b> desde el día 1: cada punto incluye todos los días anteriores del mes.','Si la línea sube, el mes mejora; si baja, empeora. Las <b>bandas de meta</b> muestran si el acumulado está dentro de lo esperado. Al ser acumulado, reacciona más lento que el gráfico diario.','Úsala para saber si vas a <b>cerrar el mes cumpliendo la meta</b>. Si la línea cae hacia la banda, actúa ahora, no a fin de mes.'),dyn:dTend}
   };
   var T=[{id:'k-tour',t:'Recorrido: KPIs Extrusión',d:'Cada visualización explicada',min:'4 min',steps:[
@@ -3009,7 +3050,7 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(error=>showBootErr
     {sel:S('Eficiencia por turno'),t:'3 · Eficiencia por turno',x:'<b>Qué mide:</b> la eficiencia de cada turno el mismo día.<br><b>Cómo leerlo:</b> el anillo se llena según el %; el color sigue la meta.<br><b>Qué hacer:</b> entra al turno más bajo y busca la causa.',dyn:dTurno},
     {sel:S('Hallazgos'),t:'4 · Hallazgos',x:'<b>Qué mide:</b> lo más importante que detecta la app sola (regla 80/20).<br><b>Cómo leerlo:</b> la primera frase es la que más pesa.<br><b>Qué hacer:</b> conviértela en una acción con responsable.',dyn:dHall},
     {sel:S('Causas de ineficiencia'),t:'Causas de ineficiencia',x:'Las barras ordenan las causas por <b>minutos perdidos</b>, de mayor a menor. La línea muestra el % acumulado: las 2 o 3 primeras suelen explicar la mayor parte. Ataca primero la barra más alta.'},
-    {sel:S('Mapa de calor'),t:'5 · Mapa de calor',x:'<b>Qué mide:</b> eficiencia de cada máquina en cada día.<br><b>Cómo leerlo:</b> azul sobre meta, gris cerca, rojo bajo. Fila roja = máquina problemática; columna roja = mal día.<br><b>Qué hacer:</b> investiga primero la fila más roja.',dyn:dMapa},
+    {sel:S('Mapa de calor'),t:'5 · Mapa de calor',x:'<b>Qué mide:</b> eficiencia de cada máquina en cada día.<br><b>Cómo leerlo:</b> cada casilla muestra el % del día: azul sobre meta, gris cerca, rojo bajo. Fila roja = máquina problemática; columna roja = mal día.<br><b>Qué hacer:</b> investiga primero la fila más roja.',dyn:dMapa},
     {sel:S('Tendencia acumulada'),t:'6 · Tendencia acumulada del mes',x:'<b>Qué mide:</b> el resultado acumulado del mes.<br><b>Cómo leerlo:</b> línea sube = mes mejora; las bandas marcan la meta.<br><b>Qué hacer:</b> si se acerca al borde, corrige ahora.',dyn:dTend},
     {go:'Turno 3',sel:'.tab-btn.active',t:'Cada turno por separado',x:'Aquí ves solo lo de ese turno: sus máquinas por nave, su tendencia y sus causas. Ideal para revisar tu propio desempeño.'},
     {go:'ejecutivo',sel:'.tab-btn.active',t:'Ejecutivo',x:'La vista para decidir: KPIs del período, comparación con el período anterior, Pareto de causas y máquinas con brechas recurrentes.'},
